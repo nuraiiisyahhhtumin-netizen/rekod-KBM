@@ -457,6 +457,12 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
           <button class="btn btn-primary btn-sm" id="profSaveBtn" onclick="simpanProfil()">Kemaskini Profil</button>
 
           <hr class="soft">
+          <div class="eyebrow">Ringkasan / Overview</div>
+          <div class="grid grid-4" id="profOverviewStats" style="margin-bottom:10px;"></div>
+          <div class="kpi-bar" style="margin-bottom:4px;"><div id="profKehadiranBar" style="width:0%"></div></div>
+          <div class="muted" id="profKehadiranPct" style="font-size:11.5px;margin-bottom:6px;">Peratus kehadiran keseluruhan</div>
+
+          <hr class="soft">
           <div class="tabs" id="recTabs">
             <button class="tab-btn active" data-rt="iqra" onclick="switchRecTab('iqra')">Iqra'/Quran</button>
             <button class="tab-btn" data-rt="wuduk" onclick="switchRecTab('wuduk')">Wuduk</button>
@@ -492,8 +498,9 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
           <div class="section-title"><span class="dot"></span>Muat Naik Bahan Baharu</div>
           <div class="form-grid cols-2">
             <div class="form-row"><label>Tajuk Bahan</label><input type="text" id="slTajuk" placeholder="cth: Asas Solat Bab 1"></div>
-            <div class="form-row"><label>Pautan URL (pilihan)</label><input type="text" id="slUrl" placeholder="https://..."></div>
+            <div class="form-row"><label>📁 Pautan Google Drive (pilihan)</label><input type="text" id="slUrl" placeholder="https://drive.google.com/..."></div>
           </div>
+          <div class="muted" style="font-size:11px;margin:-6px 0 10px;">Tip: Buka fail di Google Drive → klik "Share" → "Copy link" → tampal di sini. Bahan akan dibuka dalam tab baharu ke Google Drive.</div>
           <div class="form-row"><label>Muat Naik Dokumen (pilihan — PDF / Word / PPT, had 3MB)</label><input type="file" id="slFile" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt"></div>
           <div class="login-error" id="slErr" style="display:none;margin-bottom:10px;"></div>
           <button class="btn btn-primary" onclick="tambahSlaid()">Muat Naik</button>
@@ -715,7 +722,8 @@ function startRealtimeSync(){
         if(currentPage==='admin'){ renderAdminList(); renderArkibList(); renderCatatanNotif(); }
         if(currentPage==='kehadiran' && currentSession) loadSesi();
         if(currentPage==='profil' && currentProfilId){
-          if(DB.students.find(s=>s.id===currentProfilId)) renderRecBody();
+          const pNow = DB.students.find(s=>s.id===currentProfilId);
+          if(pNow){ renderProfilOverview(pNow); renderRecBody(); }
         }
       })
     .subscribe(status=>{
@@ -901,7 +909,7 @@ async function syncNow(){
   if(currentPage==='kehadiran' && currentSession){ loadSesi(); }
   if(currentPage==='profil' && currentProfilId){
     const stillExists = DB.students.find(s=>s.id===currentProfilId);
-    if(stillExists) renderRecBody();
+    if(stillExists){ renderProfilOverview(stillExists); renderRecBody(); }
   }
 }
 async function manualRefresh(){
@@ -1177,15 +1185,21 @@ function renderSlaidPage(){
   const canUpload = isAdmin || currentRole==='mualaf';
   document.getElementById('slaidUploadCard').style.display = canUpload ? 'block' : 'none';
   const list = DB.slides || [];
-  document.getElementById('slaidList').innerHTML = list.length ? list.slice().reverse().map(sl=>`
+  document.getElementById('slaidList').innerHTML = list.length ? list.slice().reverse().map(sl=>{
+    const isDrive = sl.url && /drive\.google\.com|docs\.google\.com/.test(sl.url);
+    const linkBtn = sl.url
+      ? `<a href="${sl.url}" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">${isDrive ? '📁 Buka di Google Drive' : '🔗 Buka Pautan'}</a>`
+      : '';
+    return `
     <div class="check-row">
       <div class="nm">${sl.tajuk} ${sl.fileName ? `<span class="muted">(${sl.fileName})</span>` : ''}</div>
       <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-        ${sl.url ? `<a href="${sl.url}" target="_blank" class="btn btn-ghost btn-sm">Buka Pautan</a>` : ''}
+        ${linkBtn}
         ${sl.fileData ? `<a href="${sl.fileData}" download="${sl.fileName}" class="btn btn-ghost btn-sm">Muat Turun Dokumen</a>` : ''}
         ${isAdmin ? `<button class="btn btn-danger btn-sm" onclick="padamSlaid('${sl.id}')">Padam</button>` : ''}
       </div>
-    </div>`).join('') : '<div class="empty-state"><div class="ic">📚</div>Tiada bahan pembelajaran dimuat naik lagi</div>';
+    </div>`;
+  }).join('') : '<div class="empty-state"><div class="ic">📚</div>Tiada bahan pembelajaran dimuat naik lagi</div>';
 }
 async function tambahSlaid(){
   if(currentRole!=='admin' && currentRole!=='mualaf') return;
@@ -1252,6 +1266,40 @@ function renderPelajarList(){
 }
 
 /* ================= PROFIL MUALAF ================= */
+// Kira statistik kehadiran seorang mualaf merentasi semua sesi kehadiran direkod
+function computeKehadiranStats(pid){
+  let hadir=0, tidak=0;
+  const bySession = [];
+  DB.sessions.forEach(s=>{
+    if(Object.prototype.hasOwnProperty.call(s.kehadiran||{}, pid)){
+      const status = s.kehadiran[pid];
+      if(status===true) hadir++; else tidak++;
+      bySession.push({tarikh:s.tarikh, kelas:s.kelas, status});
+    }
+  });
+  const total = hadir + tidak;
+  const peratus = total>0 ? Math.round((hadir/total)*100) : 0;
+  bySession.sort((a,b)=> a.tarikh < b.tarikh ? 1 : (a.tarikh > b.tarikh ? -1 : 0));
+  return { hadir, tidak, total, peratus, bySession };
+}
+// Paparkan ringkasan/overview (statistik kehadiran) di bahagian atas profil mualaf
+function renderProfilOverview(p){
+  const st = computeKehadiranStats(p.id);
+  const stats = [
+    {lbl:'Hadir', val:st.hadir, cls:'gold'},
+    {lbl:'Tidak Hadir', val:st.tidak, cls:'light'},
+    {lbl:'Jumlah Sesi', val:st.total, cls:'light'},
+    {lbl:'Peratus Kehadiran', val:st.peratus+'%', cls:''},
+  ];
+  const box = document.getElementById('profOverviewStats');
+  if(box) box.innerHTML = stats.map(s=>`<div class="stat-card ${s.cls}"><div class="lbl">${s.lbl}</div><div class="val">${s.val}</div></div>`).join('');
+  const bar = document.getElementById('profKehadiranBar');
+  if(bar) bar.style.width = st.peratus + '%';
+  const pctLbl = document.getElementById('profKehadiranPct');
+  if(pctLbl) pctLbl.textContent = st.total>0
+    ? `${st.peratus}% kehadiran keseluruhan (${st.hadir}/${st.total} sesi ${p.status})`
+    : 'Tiada rekod kehadiran lagi untuk mualaf ini';
+}
 function openProfil(pid){
   clearDirty();
   currentProfilId = pid;
@@ -1276,6 +1324,7 @@ function openProfil(pid){
 
   currentRecTab = 'iqra';
   document.querySelectorAll('#recTabs .tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.rt==='iqra'));
+  renderProfilOverview(p);
   renderRecBody();
   goPage('profil');
 }
