@@ -79,7 +79,8 @@ a{text-decoration:none;color:inherit;}
 .role-btn:hover{transform:translateY(-2px);box-shadow:var(--sh-md);}
 .role-btn:active{transform:translateY(0);}
 .role-btn.admin{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;box-shadow:0 8px 24px rgba(92,53,232,.35);}
-.role-btn.guest{background:linear-gradient(135deg,var(--acc1),var(--acc2));color:#fff;box-shadow:0 8px 24px rgba(255,64,129,.3);}
+.role-btn.rh{background:linear-gradient(135deg,var(--teal),#00A882);color:#fff;box-shadow:0 8px 24px rgba(0,201,167,.3);}
+.role-btn.mualaf{background:linear-gradient(135deg,var(--acc1),var(--acc2));color:#fff;box-shadow:0 8px 24px rgba(255,64,129,.3);}
 .pw-box{display:none;margin-top:16px;}
 .pw-box input{
   width:100%;padding:13px 16px;border-radius:13px;border:2px solid var(--p-light);
@@ -271,6 +272,14 @@ tr:hover td{background:var(--p-ultra);}
 .icon-btn:hover{background:var(--p-ultra);border-color:var(--p-light);}
 hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
 
+.rec-item{padding:13px 0;border-bottom:1px dashed rgba(92,53,232,.12);}
+.rec-item:last-child{border-bottom:none;}
+.rec-item .form-row{margin-bottom:8px;}
+.rec-note{width:100%;min-height:56px;padding:9px 12px;border-radius:10px;border:1.5px solid rgba(92,53,232,.15);font-family:inherit;font-size:12.5px;resize:vertical;background:#fff;transition:.2s;}
+.rec-note:focus{outline:none;border-color:var(--p2);box-shadow:0 0 0 3px rgba(92,53,232,.1);}
+.rec-note-meta{font-size:10.5px;color:var(--ink2);margin-top:5px;font-style:italic;}
+.rec-note-meta b{color:var(--p1);font-style:normal;}
+
 @media print{
   .no-print{display:none!important;}
   body{background:#fff;}
@@ -291,7 +300,8 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
 
     <div id="roleChoice">
       <button class="role-btn admin" onclick="showAdminPw()">ADMIN</button>
-      <button class="role-btn guest" onclick="loginAs('guest')">RH / MUALAF</button>
+      <button class="role-btn rh" onclick="loginAs('rh')">RH</button>
+      <button class="role-btn mualaf" onclick="loginAs('mualaf')">MUALAF</button>
     </div>
 
     <div class="pw-box" id="pwBox">
@@ -315,6 +325,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
     <div class="topbar-right">
       <div class="clock" id="clockBox"></div>
       <button class="icon-btn" id="refreshBtn" title="Muat Semula" onclick="manualRefresh()">🔄</button>
+      <button class="icon-btn" id="userNameBtn" title="Nama Pengemaskini" onclick="promptUserName()" style="display:none;width:auto;padding:0 12px;font-size:11.5px;font-weight:700;color:var(--p1);">👤</button>
       <span class="role-pill" id="rolePill">Pengguna</span>
       <button class="icon-btn" id="topAdminBtn" title="Admin" onclick="goPage('admin')" style="display:none;">⚙️</button>
       <button class="icon-btn" title="Log Keluar" onclick="logout()">⏻</button>
@@ -326,7 +337,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
       <div class="nav-item" data-page="dashboard" onclick="goPage('dashboard')"><span class="ic">📊</span> Dashboard</div>
       <div class="nav-item" data-page="kehadiran" onclick="goPage('kehadiran')"><span class="ic">📝</span> Kehadiran</div>
       <div class="nav-item" data-page="pelajar" onclick="goPage('pelajar')"><span class="ic">📖</span> Rekod Mualaf</div>
-      <div class="nav-item" data-page="pendaftaran" onclick="goPage('pendaftaran')"><span class="ic">➕</span> Daftar Mualaf</div>
+      <div class="nav-item" data-page="pendaftaran" id="navPendaftaran" onclick="goPage('pendaftaran')"><span class="ic">➕</span> Daftar Mualaf</div>
       <div class="nav-item" data-page="slaid" onclick="goPage('slaid')"><span class="ic">🎞️</span> Bahan Pembelajaran</div>
       <div class="nav-item" data-page="admin" id="navAdmin" onclick="goPage('admin')"><span class="ic">⚙️</span> Admin <span id="navAdminBadge" style="display:none;background:var(--danger);color:#fff;border-radius:999px;padding:2px 8px;font-size:11px;margin-left:4px;">0</span></div>
     </div>
@@ -443,7 +454,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
               <select id="pfStatus"><option value="Kelas Asas">Kelas Asas</option><option value="Kelas Pertengahan">Kelas Pertengahan</option></select>
             </div>
           </div>
-          <button class="btn btn-primary btn-sm" onclick="simpanProfil()">Kemaskini Profil</button>
+          <button class="btn btn-primary btn-sm" id="profSaveBtn" onclick="simpanProfil()">Kemaskini Profil</button>
 
           <hr class="soft">
           <div class="tabs" id="recTabs">
@@ -529,7 +540,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
     <div class="bn-item" data-page="dashboard" onclick="goPage('dashboard')"><span class="ic">📊</span>Dashboard</div>
     <div class="bn-item" data-page="kehadiran" onclick="goPage('kehadiran')"><span class="ic">📝</span>Kehadiran</div>
     <div class="bn-item" data-page="pelajar" onclick="goPage('pelajar')"><span class="ic">📖</span>Mualaf</div>
-    <div class="bn-item" data-page="pendaftaran" onclick="goPage('pendaftaran')"><span class="ic">➕</span>Daftar</div>
+    <div class="bn-item" data-page="pendaftaran" id="bnPendaftaran" onclick="goPage('pendaftaran')"><span class="ic">➕</span>Daftar</div>
     <div class="bn-item" data-page="slaid" onclick="goPage('slaid')"><span class="ic">🎞️</span>Bahan</div>
     <div class="bn-item" data-page="admin" id="bnAdmin" onclick="goPage('admin')" style="display:none;position:relative;"><span class="ic">⚙️</span>Admin<span id="bnAdminBadge" style="display:none;position:absolute;top:0;right:8px;background:var(--danger);color:#fff;border-radius:999px;padding:1px 5px;font-size:9px;font-weight:800;">0</span></div>
   </div>
@@ -569,8 +580,30 @@ const MAX_FILE_BYTES = 3 * 1024 * 1024; // 3MB had selamat setiap dokumen
 const SUPABASE_URL     = "https://djmexorpwrsayxfhnblh.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImRqbWV4b3Jwd3JzYXl4ZmhuYmxoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI3ODQ3NTEsImV4cCI6MjA5ODM2MDc1MX0.c4N1dyd4fS0ThtiBX9vHrQ4o403eSTsHnrrwax2Z4NA";
 
+// Kesan sebarang input belum disimpan di seluruh app (bukan sekadar fokus semasa)
+// supaya auto-sync tidak menimpa kerja pengguna walaupun dia sempat klik tempat lain.
+let anyDirty = false;
+document.addEventListener('input', e=>{
+  if(e.target && ['INPUT','TEXTAREA','SELECT'].includes(e.target.tagName)){
+    if(e.target.closest('#mainApp')) anyDirty = true;
+  }
+});
+function clearDirty(){ anyDirty = false; }
+
 let supa = null;
 let supaReady = false;
+
+// Supabase/Postgrest errors adalah objek {message,details,hint,code} — bina mesej yang boleh dibaca
+function fmtErr(e){
+  if(!e) return 'ralat tidak diketahui';
+  if(typeof e === 'string') return e;
+  const parts = [];
+  if(e.message) parts.push(e.message);
+  if(e.details) parts.push('butiran: ' + e.details);
+  if(e.hint) parts.push('petunjuk: ' + e.hint);
+  if(e.code) parts.push('kod: ' + e.code);
+  return parts.length ? parts.join(' | ') : JSON.stringify(e);
+}
 
 function initSupabase(){
   try{
@@ -591,7 +624,13 @@ initSupabase();
 async function loadDB(){
   if(!supaReady){ loadLocalFallback(); return; }
   try{
-    const { data:coreRow } = await supa.from('emualaf_store').select('data').eq('key','core').single();
+    const { data:coreRow, error:coreErr } = await supa.from('emualaf_store').select('data').eq('key','core').single();
+    if(coreErr && coreErr.code !== 'PGRST116'){ // PGRST116 = tiada baris lagi (OK untuk kali pertama)
+      console.warn("loadDB (core) error:", fmtErr(coreErr));
+      if(coreErr.code==='42501' || /row-level security/i.test(coreErr.message||'')){
+        console.warn("↳ RLS menyekat BACAAN (SELECT) pada emualaf_store. Semak dasar RLS untuk peranan 'anon'.");
+      }
+    }
     if(coreRow && coreRow.data){
       const d = coreRow.data;
       DB.students = d.students || [];
@@ -599,9 +638,10 @@ async function loadDB(){
       DB.rhByDate = d.rhByDate || {};
       DB.seq      = d.seq      || 1;
     }
-    const { data:slidesRow } = await supa.from('emualaf_store').select('data').eq('key','slides').single();
+    const { data:slidesRow, error:slidesErr } = await supa.from('emualaf_store').select('data').eq('key','slides').single();
+    if(slidesErr && slidesErr.code !== 'PGRST116'){ console.warn("loadDB (slides) error:", fmtErr(slidesErr)); }
     if(slidesRow && slidesRow.data){ DB.slides = slidesRow.data.slides || []; }
-  }catch(e){ console.warn("loadDB error:", e); loadLocalFallback(); }
+  }catch(e){ console.warn("loadDB error:", fmtErr(e)); loadLocalFallback(); }
   if(!DB.rhByDate) DB.rhByDate = {};
   if(!DB.slides)   DB.slides   = [];
 }
@@ -617,7 +657,13 @@ async function saveDB(){
     const { error } = await supa.from('emualaf_store').upsert({ key:'core', data:core, updated_at: new Date().toISOString() }, { onConflict:'key' });
     if(error) throw error;
     return true;
-  }catch(e){ console.warn("saveDB error:", e); return false; }
+  }catch(e){
+    console.warn("saveDB error:", fmtErr(e));
+    if(e && (e.code==='42501' || /row-level security/i.test(e.message||''))){
+      console.warn("↳ Ini kelihatan seperti masalah Row Level Security (RLS) di Supabase. Semak dasar (policy) INSERT/UPDATE untuk peranan 'anon' pada jadual emualaf_store.");
+    }
+    return false;
+  }
 }
 async function saveSlides(){
   if(!supaReady) return false;
@@ -625,7 +671,7 @@ async function saveSlides(){
     const { error } = await supa.from('emualaf_store').upsert({ key:'slides', data:{ slides: DB.slides }, updated_at: new Date().toISOString() }, { onConflict:'key' });
     if(error) throw error;
     return true;
-  }catch(e){ console.warn("saveSlides error:", e); return false; }
+  }catch(e){ console.warn("saveSlides error:", fmtErr(e)); return false; }
 }
 
 // Backup tempatan jika Supabase tidak tersambung
@@ -644,8 +690,11 @@ function loadLocalFallback(){
 
 // Real-time listener — auto-update paparan bila mana-mana peranti buat perubahan
 let realtimeChannel = null;
+let realtimeRetryTimer = null;
+let realtimeRetryDelay = 3000; // bermula 3 saat, berganda setiap percubaan gagal (maks 30s)
 function startRealtimeSync(){
   if(!supaReady || realtimeChannel) return;
+  if(realtimeRetryTimer){ clearTimeout(realtimeRetryTimer); realtimeRetryTimer = null; }
   realtimeChannel = supa.channel('emualaf_realtime')
     .on('postgres_changes',{ event:'*', schema:'public', table:'emualaf_store', filter:'key=eq.core' },
       payload=>{
@@ -656,21 +705,38 @@ function startRealtimeSync(){
         DB.sessions = d.sessions || [];
         DB.rhByDate = d.rhByDate || {};
         DB.seq      = d.seq      || DB.seq;
-        // Kemaskini paparan semasa tanpa ganggu sesiapa yang sedang menaip
+        // Kemaskini paparan semasa tanpa ganggu sesiapa yang sedang menaip / ada perubahan belum disimpan
         const activeEl = document.activeElement;
         const isTyping = activeEl && ['INPUT','TEXTAREA','SELECT'].includes(activeEl.tagName);
         updateAdminBadge();
+        if(isTyping || anyDirty) return;
         if(currentPage==='dashboard') renderDashboard();
-        if(currentPage==='pelajar' && !isTyping) renderPelajarList();
+        if(currentPage==='pelajar') renderPelajarList();
         if(currentPage==='admin'){ renderAdminList(); renderArkibList(); renderCatatanNotif(); }
-        if(currentPage==='kehadiran' && !isTyping && currentSession) loadSesi();
-        if(currentPage==='profil' && currentProfilId && !isTyping){
+        if(currentPage==='kehadiran' && currentSession) loadSesi();
+        if(currentPage==='profil' && currentProfilId){
           if(DB.students.find(s=>s.id===currentProfilId)) renderRecBody();
         }
       })
-    .subscribe(status=>{ console.log("Supabase realtime:", status); });
+    .subscribe(status=>{
+      console.log("Supabase realtime:", status);
+      if(status==='SUBSCRIBED'){
+        realtimeRetryDelay = 3000; // reset delay bila berjaya sambung
+        return;
+      }
+      // CHANNEL_ERROR / TIMED_OUT / CLOSED — cuba sambung semula secara automatik
+      if(status==='CHANNEL_ERROR' || status==='TIMED_OUT' || status==='CLOSED'){
+        if(realtimeChannel){ supa.removeChannel(realtimeChannel); realtimeChannel = null; }
+        if(realtimeRetryTimer) clearTimeout(realtimeRetryTimer);
+        realtimeRetryTimer = setTimeout(()=>{
+          if(currentRole) startRealtimeSync(); // hanya sambung semula jika masih log masuk
+        }, realtimeRetryDelay);
+        realtimeRetryDelay = Math.min(realtimeRetryDelay * 2, 30000); // backoff sehingga 30s
+      }
+    });
 }
 function stopRealtimeSync(){
+  if(realtimeRetryTimer){ clearTimeout(realtimeRetryTimer); realtimeRetryTimer = null; }
   if(realtimeChannel){ supa.removeChannel(realtimeChannel); realtimeChannel=null; }
 }
 
@@ -691,6 +757,57 @@ function fmtDateLong(iso){
 }
 function uid(prefix){ return prefix + (DB.seq++).toString().padStart(4,'0'); }
 function initials(name){ return (name||'?').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase(); }
+const ROLE_LABEL = { admin:'Admin', rh:'RH', mualaf:'Mualaf' };
+function escapeHtml(s){
+  return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ================= NAMA PENGEMASKINI (untuk atribusi catatan) ================= */
+let currentUserName = '';
+try{ currentUserName = localStorage.getItem('kbm_userName') || ''; }catch(e){}
+function updateUserNameBadge(){
+  const btn = document.getElementById('userNameBtn');
+  if(!btn) return;
+  btn.textContent = currentUserName ? '👤 ' + currentUserName : '👤';
+}
+function promptUserName(){
+  const nama = prompt('Nama anda (akan dipaparkan pada setiap catatan yang anda simpan):', currentUserName || '');
+  if(nama && nama.trim()){
+    currentUserName = nama.trim();
+    try{ localStorage.setItem('kbm_userName', currentUserName); }catch(e){}
+    updateUserNameBadge();
+  }
+}
+// Pastikan nama pengemaskini sudah diisi sebelum catatan disimpan.
+// Pulangkan true jika boleh teruskan, false jika dibatalkan.
+function ensureUserName(){
+  if(currentUserName && currentUserName.trim()) return true;
+  const nama = prompt('Sila masukkan nama anda dahulu (untuk rekod "Dikemaskini oleh"):', '');
+  if(nama && nama.trim()){
+    currentUserName = nama.trim();
+    try{ localStorage.setItem('kbm_userName', currentUserName); }catch(e){}
+    updateUserNameBadge();
+    return true;
+  }
+  return false;
+}
+// Kemaskini satu entri catatan dalam objek storan (store[key] = {text,user,role,tarikh}).
+// Hanya timpa metadata (nama/peranan/tarikh) jika teks catatan benar-benar berubah.
+function updateItemCatatan(store, key, rawText){
+  const newText = (rawText || '').trim();
+  const existing = store[key];
+  const oldText = existing ? (existing.text || '') : '';
+  if(newText === oldText) return; // tiada perubahan
+  if(!newText){ delete store[key]; return; } // catatan dikosongkan → padam
+  if(!ensureUserName()) return; // batal jika nama tak diisi
+  store[key] = { text: newText, user: currentUserName, role: ROLE_LABEL[currentRole] || currentRole, tarikh: todayISO() };
+}
+// Bina HTML untuk satu blok catatan (textarea + maklumat "Dikemaskini oleh")
+function catatanBlock(fieldId, entry){
+  const val = entry ? escapeHtml(entry.text) : '';
+  const meta = entry ? `<div class="rec-note-meta">Catatan: dikemaskini oleh <b>${escapeHtml(entry.user)}</b> (${escapeHtml(entry.role)}) • ${fmtDateLong(entry.tarikh)}</div>` : '';
+  return `<textarea class="rec-note" id="${fieldId}" placeholder="Catatan (pilihan)...">${val}</textarea>${meta}`;
+}
 
 /* ================= LOGIN ================= */
 function showAdminPw(){
@@ -715,17 +832,25 @@ async function loginAs(role){
   document.getElementById('loginScreen').style.display='none';
   document.getElementById('mainApp').style.display='block';
   const pill = document.getElementById('rolePill');
-  pill.textContent = role==='admin' ? 'Admin' : 'RH/Mualaf';
+  pill.textContent = ROLE_LABEL[role] || 'Pengguna';
   pill.className = 'role-pill' + (role==='admin' ? ' admin' : '');
-  document.getElementById('navAdmin').style.display = role==='admin' ? 'flex' : 'none';
-  document.getElementById('bnAdmin').style.display = role==='admin' ? 'flex' : 'none';
-  document.getElementById('topAdminBtn').style.display = role==='admin' ? 'flex' : 'none';
+  const isAdmin = role==='admin';
+  document.getElementById('navAdmin').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('bnAdmin').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('topAdminBtn').style.display = isAdmin ? 'flex' : 'none';
+  // Daftar Mualaf — admin sahaja yang boleh daftar mualaf baru
+  document.getElementById('navPendaftaran').style.display = isAdmin ? 'flex' : 'none';
+  document.getElementById('bnPendaftaran').style.display = isAdmin ? 'flex' : 'none';
+  // Nama pengemaskini — hanya perlu untuk Admin & RH (yang boleh kemaskini rekod/catatan)
+  const nameBtn = document.getElementById('userNameBtn');
+  if(nameBtn) nameBtn.style.display = (role==='admin' || role==='rh') ? 'flex' : 'none';
+  updateUserNameBadge();
   document.getElementById('khTarikh').value = todayISO();
   goPage('dashboard');
   startClock();
   startLiveSync();
   startRealtimeSync();
-  if(role==='admin') updateAdminBadge();
+  if(isAdmin) updateAdminBadge();
 }
 function logout(){
   currentRole = null;
@@ -739,6 +864,9 @@ function logout(){
 /* ================= NAV ================= */
 let currentPage = 'dashboard';
 function goPage(p){
+  // Halaman admin-sahaja: sekat RH/Mualaf walaupun cuba akses terus
+  if((p==='pendaftaran' || p==='admin') && currentRole!=='admin'){ p='dashboard'; }
+  clearDirty(); // navigasi baru = tiada lagi perubahan belum simpan
   currentPage = p;
   document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
   document.getElementById('page-'+p).classList.add('active');
@@ -764,12 +892,14 @@ async function syncNow(){
   const isTyping = activeEl && (activeEl.tagName==='INPUT' || activeEl.tagName==='TEXTAREA' || activeEl.tagName==='SELECT');
   await loadDB();
   updateAdminBadge();
+  // Elak timpa apa-apa borang yang sedang ditaip ATAU ada perubahan belum disimpan
+  if(isTyping || anyDirty) return;
   if(currentPage==='dashboard') renderDashboard();
   if(currentPage==='pelajar') renderPelajarList();
   if(currentPage==='slaid') renderSlaidPage();
   if(currentPage==='admin'){ renderAdminList(); renderArkibList(); renderCatatanNotif(); }
-  if(currentPage==='kehadiran' && !isTyping && currentSession){ loadSesi(); }
-  if(currentPage==='profil' && currentProfilId && !isTyping){
+  if(currentPage==='kehadiran' && currentSession){ loadSesi(); }
+  if(currentPage==='profil' && currentProfilId){
     const stillExists = DB.students.find(s=>s.id===currentProfilId);
     if(stillExists) renderRecBody();
   }
@@ -1044,7 +1174,8 @@ function muatTurunArkib(sesId){
 /* ================= BAHAN PEMBELAJARAN ================= */
 function renderSlaidPage(){
   const isAdmin = currentRole==='admin';
-  document.getElementById('slaidUploadCard').style.display = isAdmin ? 'block' : 'none';
+  const canUpload = isAdmin || currentRole==='mualaf';
+  document.getElementById('slaidUploadCard').style.display = canUpload ? 'block' : 'none';
   const list = DB.slides || [];
   document.getElementById('slaidList').innerHTML = list.length ? list.slice().reverse().map(sl=>`
     <div class="check-row">
@@ -1057,7 +1188,8 @@ function renderSlaidPage(){
     </div>`).join('') : '<div class="empty-state"><div class="ic">📚</div>Tiada bahan pembelajaran dimuat naik lagi</div>';
 }
 async function tambahSlaid(){
-  if(currentRole!=='admin') return;
+  if(currentRole!=='admin' && currentRole!=='mualaf') return;
+  clearDirty();
   const tajuk = document.getElementById('slTajuk').value.trim();
   const url = document.getElementById('slUrl').value.trim();
   const fileInput = document.getElementById('slFile');
@@ -1121,6 +1253,7 @@ function renderPelajarList(){
 
 /* ================= PROFIL MUALAF ================= */
 function openProfil(pid){
+  clearDirty();
   currentProfilId = pid;
   const p = DB.students.find(s=>s.id===pid);
   if(!p) return;
@@ -1135,12 +1268,20 @@ function openProfil(pid){
   document.getElementById('pfIC').value = p.ic||'';
   document.getElementById('pfStatus').value = p.status;
 
+  // Mualaf: rekod mualaf lihat sahaja — sekat kemaskini profil asas
+  const viewOnly = currentRole==='mualaf';
+  ['pfNama','pfIC','pfStatus'].forEach(id=>{ document.getElementById(id).disabled = viewOnly; });
+  const saveBtn = document.getElementById('profSaveBtn');
+  if(saveBtn) saveBtn.style.display = viewOnly ? 'none' : 'inline-flex';
+
   currentRecTab = 'iqra';
   document.querySelectorAll('#recTabs .tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.rt==='iqra'));
   renderRecBody();
   goPage('profil');
 }
 async function simpanProfil(){
+  if(currentRole==='mualaf') return;
+  clearDirty();
   const p = DB.students.find(s=>s.id===currentProfilId);
   if(!p) return;
   p.nama = document.getElementById('pfNama').value.trim() || p.nama;
@@ -1163,6 +1304,11 @@ function getRec(p){
   if(!r.wuduk) r.wuduk = {teori:'Belum Melepasi', praktikal:'Belum Melepasi'};
   if(!r.taharah) r.taharah = {hadasKecil:'Belum Melepasi', hadasBesar:'Belum Melepasi', mandiWajib:'Belum Melepasi'};
   if(!r.solat) r.solat = {};
+  // Catatan khusus setiap item (Iqra'/Quran, Wuduk, Taharah, Bacaan Solat)
+  if(!r.iqraCatatan) r.iqraCatatan = {};
+  if(!r.wudukCatatan) r.wudukCatatan = {};
+  if(!r.taharahCatatan) r.taharahCatatan = {};
+  if(!r.solatCatatan) r.solatCatatan = {};
   if(typeof r.catatan === 'string'){
     r.catatanList = r.catatan ? [{id:uid('CAT'), text:r.catatan, tarikh:todayISO(), selesai:false}] : [];
     delete r.catatan;
@@ -1182,31 +1328,48 @@ function renderRecBody(){
   const el = document.getElementById('recBody');
   if(currentRecTab==='iqra'){
     const tahapList = ["Iqra' 1","Iqra' 2","Iqra' 3","Iqra' 4","Iqra' 5","Iqra' 6","Al-Quran"];
-    el.innerHTML = `<div class="form-grid cols-2">` + tahapList.map(t=>{
+    el.innerHTML = tahapList.map(t=>{
       const key = 'iqra_'+t.replace(/[^a-zA-Z0-9]/g,'');
-      return `<div class="form-row"><label>${t}</label>${statusSelect('rec_'+key, r.iqra[t])}</div>`;
-    }).join('') + `</div><button class="btn btn-primary btn-sm" onclick="saveIqra()">Simpan</button>`;
+      return `<div class="rec-item">
+        <div class="form-row"><label>${t}</label>${statusSelect('rec_'+key, r.iqra[t])}</div>
+        <div class="form-row">${catatanBlock('cat_'+key, r.iqraCatatan[t])}</div>
+      </div>`;
+    }).join('') + `<button class="btn btn-primary btn-sm" onclick="saveIqra()">Simpan</button>`;
   } else if(currentRecTab==='wuduk'){
     el.innerHTML = `
-      <div class="form-grid cols-2">
+      <div class="rec-item">
         <div class="form-row"><label>Teori Wuduk</label>${statusSelect('recWTeori', r.wuduk.teori)}</div>
+        <div class="form-row">${catatanBlock('catWTeori', r.wudukCatatan.teori)}</div>
+      </div>
+      <div class="rec-item">
         <div class="form-row"><label>Praktikal Wuduk</label>${statusSelect('recWPraktikal', r.wuduk.praktikal)}</div>
+        <div class="form-row">${catatanBlock('catWPraktikal', r.wudukCatatan.praktikal)}</div>
       </div>
       <button class="btn btn-primary btn-sm" onclick="saveWuduk()">Simpan</button>`;
   } else if(currentRecTab==='taharah'){
     el.innerHTML = `
-      <div class="form-grid cols-2">
+      <div class="rec-item">
         <div class="form-row"><label>Hadas Kecil</label>${statusSelect('recTHadasKecil', r.taharah.hadasKecil)}</div>
+        <div class="form-row">${catatanBlock('catTHadasKecil', r.taharahCatatan.hadasKecil)}</div>
+      </div>
+      <div class="rec-item">
         <div class="form-row"><label>Hadas Besar</label>${statusSelect('recTHadasBesar', r.taharah.hadasBesar)}</div>
+        <div class="form-row">${catatanBlock('catTHadasBesar', r.taharahCatatan.hadasBesar)}</div>
+      </div>
+      <div class="rec-item">
         <div class="form-row"><label>Mandi Wajib</label>${statusSelect('recTMandi', r.taharah.mandiWajib)}</div>
+        <div class="form-row">${catatanBlock('catTMandi', r.taharahCatatan.mandiWajib)}</div>
       </div>
       <button class="btn btn-primary btn-sm" onclick="saveTaharah()">Simpan</button>`;
   } else if(currentRecTab==='solat'){
-    el.innerHTML = `<div class="form-grid cols-2">` + SOLAT_PARTS.map(part=>{
+    el.innerHTML = SOLAT_PARTS.map(part=>{
       const key = 'solat_'+part.replace(/[^a-zA-Z]/g,'');
       const val = r.solat[part] || 'Belum Melepasi';
-      return `<div class="form-row"><label>${part}</label>${statusSelect('rec_'+key, val)}</div>`;
-    }).join('') + `</div><button class="btn btn-primary btn-sm" onclick="saveSolat()">Simpan</button>`;
+      return `<div class="rec-item">
+        <div class="form-row"><label>${part}</label>${statusSelect('rec_'+key, val)}</div>
+        <div class="form-row">${catatanBlock('cat_'+key, r.solatCatatan[part])}</div>
+      </div>`;
+    }).join('') + `<button class="btn btn-primary btn-sm" onclick="saveSolat()">Simpan</button>`;
   } else if(currentRecTab==='catatan'){
     el.innerHTML = `
       <div class="form-row"><label>Tambah Catatan</label><textarea id="recCatatan" style="min-height:100px;" placeholder="Tulis catatan mengenai mualaf ini..."></textarea></div>
@@ -1214,6 +1377,12 @@ function renderRecBody(){
       <hr class="soft">
       <div class="muted" style="font-weight:800;margin-bottom:8px;">Senarai Catatan</div>
       <div id="catatanListBox">${renderCatatanItems(r.catatanList)}</div>`;
+  }
+
+  // Mualaf: lihat sahaja — matikan semua input & sorok butang Simpan dalam tab rekod
+  if(currentRole==='mualaf'){
+    el.querySelectorAll('input, select, textarea').forEach(i=> i.disabled = true);
+    el.querySelectorAll('button').forEach(b=> b.style.display = 'none');
   }
 }
 function renderCatatanItems(list){
@@ -1233,35 +1402,56 @@ function renderCatatanItems(list){
     </div>`).join('');
 }
 async function saveIqra(){
+  if(currentRole==='mualaf') return;
+  clearDirty();
   const p = DB.students.find(s=>s.id===currentProfilId); const r=getRec(p);
   ["Iqra' 1","Iqra' 2","Iqra' 3","Iqra' 4","Iqra' 5","Iqra' 6","Al-Quran"].forEach(t=>{
     const key = 'iqra_'+t.replace(/[^a-zA-Z0-9]/g,'');
     r.iqra[t] = document.getElementById('rec_'+key).value;
+    updateItemCatatan(r.iqraCatatan, t, document.getElementById('cat_'+key).value);
   });
   await saveDB();
+  renderRecBody();
 }
 async function saveWuduk(){
+  if(currentRole==='mualaf') return;
+  clearDirty();
   const p = DB.students.find(s=>s.id===currentProfilId); const r=getRec(p);
   r.wuduk.teori = document.getElementById('recWTeori').value;
   r.wuduk.praktikal = document.getElementById('recWPraktikal').value;
+  updateItemCatatan(r.wudukCatatan, 'teori', document.getElementById('catWTeori').value);
+  updateItemCatatan(r.wudukCatatan, 'praktikal', document.getElementById('catWPraktikal').value);
   await saveDB();
+  renderRecBody();
 }
 async function saveTaharah(){
+  if(currentRole==='mualaf') return;
+  clearDirty();
   const p = DB.students.find(s=>s.id===currentProfilId); const r=getRec(p);
   r.taharah.hadasKecil = document.getElementById('recTHadasKecil').value;
   r.taharah.hadasBesar = document.getElementById('recTHadasBesar').value;
   r.taharah.mandiWajib = document.getElementById('recTMandi').value;
+  updateItemCatatan(r.taharahCatatan, 'hadasKecil', document.getElementById('catTHadasKecil').value);
+  updateItemCatatan(r.taharahCatatan, 'hadasBesar', document.getElementById('catTHadasBesar').value);
+  updateItemCatatan(r.taharahCatatan, 'mandiWajib', document.getElementById('catTMandi').value);
   await saveDB();
+  renderRecBody();
 }
 async function saveSolat(){
+  if(currentRole==='mualaf') return;
+  clearDirty();
   const p = DB.students.find(s=>s.id===currentProfilId); const r=getRec(p);
   SOLAT_PARTS.forEach(part=>{
     const key = 'solat_'+part.replace(/[^a-zA-Z]/g,'');
     r.solat[part] = document.getElementById('rec_'+key).value;
+    updateItemCatatan(r.solatCatatan, part, document.getElementById('cat_'+key).value);
   });
   await saveDB();
+  renderRecBody();
 }
 async function saveCatatan(){
+  if(currentRole==='mualaf') return;
+  clearDirty();
   const p = DB.students.find(s=>s.id===currentProfilId); const r=getRec(p);
   const text = document.getElementById('recCatatan').value.trim();
   if(!text) return;
@@ -1332,6 +1522,8 @@ function updateAdminBadge(){
 
 /* ================= PENDAFTARAN ================= */
 async function daftarPelajar(){
+  if(currentRole!=='admin') return;
+  clearDirty();
   const namaEl = document.getElementById('regNama');
   const icEl = document.getElementById('regIC');
   const statusEl = document.getElementById('regStatus');
