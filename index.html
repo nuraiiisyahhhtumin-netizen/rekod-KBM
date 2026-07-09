@@ -81,6 +81,11 @@ a{text-decoration:none;color:inherit;}
 .role-btn.admin{background:linear-gradient(135deg,var(--p1),var(--p2));color:#fff;box-shadow:0 8px 24px rgba(92,53,232,.35);}
 .role-btn.rh{background:linear-gradient(135deg,var(--teal),#00A882);color:#fff;box-shadow:0 8px 24px rgba(0,201,167,.3);}
 .role-btn.mualaf{background:linear-gradient(135deg,var(--acc1),var(--acc2));color:#fff;box-shadow:0 8px 24px rgba(255,64,129,.3);}
+.name-box{display:none;}
+.name-box input{width:100%;padding:12px 14px;border-radius:12px;border:1.5px solid rgba(92,53,232,.15);font-size:14px;text-align:center;font-family:inherit;margin-bottom:6px;}
+.name-box input:focus{outline:none;border-color:var(--p2);box-shadow:0 0 0 3px rgba(92,53,232,.1);}
+.name-box .name-hint{font-size:11px;color:var(--ink2);margin-bottom:12px;}
+.name-box .name-error{display:none;color:#E5484D;font-size:11.5px;margin:-4px 0 10px;}
 .pw-box{display:none;margin-top:16px;}
 .pw-box input{
   width:100%;padding:13px 16px;border-radius:13px;border:2px solid var(--p-light);
@@ -300,7 +305,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
 
     <div id="roleChoice">
       <button class="role-btn admin" onclick="showAdminPw()">ADMIN</button>
-      <button class="role-btn rh" onclick="loginAs('rh')">RH</button>
+      <button class="role-btn rh" onclick="showNameEntry('rh')">RH</button>
       <button class="role-btn mualaf" onclick="loginAs('mualaf')">MUALAF</button>
     </div>
 
@@ -310,6 +315,16 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
       <div class="pw-actions">
         <button class="btn btn-ghost" style="flex:1" onclick="backToChoice()">Kembali</button>
         <button class="btn btn-primary" style="flex:1" onclick="tryAdminLogin()">Masuk</button>
+      </div>
+    </div>
+
+    <div class="name-box" id="nameBox">
+      <input type="text" id="loginNama" placeholder="Nama penuh anda" maxlength="60" onkeydown="if(event.key==='Enter')confirmNameEntry()">
+      <div class="name-hint">Nama ini akan dipaparkan pada setiap catatan rekod mualaf yang anda kemaskini.</div>
+      <div class="name-error" id="nameErr">Sila masukkan nama anda</div>
+      <div class="pw-actions">
+        <button class="btn btn-ghost" style="flex:1" onclick="backToChoice()">Kembali</button>
+        <button class="btn btn-primary" style="flex:1" onclick="confirmNameEntry()">Teruskan</button>
       </div>
     </div>
   </div>
@@ -335,7 +350,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
   <div class="layout">
     <div class="sidebar no-print">
       <div class="nav-item" data-page="dashboard" onclick="goPage('dashboard')"><span class="ic">📊</span> Dashboard</div>
-      <div class="nav-item" data-page="kehadiran" onclick="goPage('kehadiran')"><span class="ic">📝</span> Kehadiran</div>
+      <div class="nav-item" data-page="kehadiran" id="navKehadiran" onclick="goPage('kehadiran')"><span class="ic">📝</span> Kehadiran</div>
       <div class="nav-item" data-page="pelajar" onclick="goPage('pelajar')"><span class="ic">📖</span> Rekod Mualaf</div>
       <div class="nav-item" data-page="pendaftaran" id="navPendaftaran" onclick="goPage('pendaftaran')"><span class="ic">➕</span> Daftar Mualaf</div>
       <div class="nav-item" data-page="slaid" onclick="goPage('slaid')"><span class="ic">🎞️</span> Bahan Pembelajaran</div>
@@ -545,7 +560,7 @@ hr.soft{border:none;height:1px;background:rgba(92,53,232,.08);margin:16px 0;}
 
   <div class="bottomnav no-print">
     <div class="bn-item" data-page="dashboard" onclick="goPage('dashboard')"><span class="ic">📊</span>Dashboard</div>
-    <div class="bn-item" data-page="kehadiran" onclick="goPage('kehadiran')"><span class="ic">📝</span>Kehadiran</div>
+    <div class="bn-item" data-page="kehadiran" id="bnKehadiran" onclick="goPage('kehadiran')"><span class="ic">📝</span>Kehadiran</div>
     <div class="bn-item" data-page="pelajar" onclick="goPage('pelajar')"><span class="ic">📖</span>Mualaf</div>
     <div class="bn-item" data-page="pendaftaran" id="bnPendaftaran" onclick="goPage('pendaftaran')"><span class="ic">➕</span>Daftar</div>
     <div class="bn-item" data-page="slaid" onclick="goPage('slaid')"><span class="ic">🎞️</span>Bahan</div>
@@ -818,21 +833,47 @@ function catatanBlock(fieldId, entry){
 }
 
 /* ================= LOGIN ================= */
+let pendingRole = null;
 function showAdminPw(){
   document.getElementById('roleChoice').style.display='none';
   document.getElementById('pwBox').style.display='block';
+  document.getElementById('nameBox').style.display='none';
   document.getElementById('adminPw').focus();
 }
 function backToChoice(){
   document.getElementById('roleChoice').style.display='block';
   document.getElementById('pwBox').style.display='none';
+  document.getElementById('nameBox').style.display='none';
   document.getElementById('loginErr').style.display='none';
+  document.getElementById('nameErr').style.display='none';
   document.getElementById('adminPw').value='';
 }
 function tryAdminLogin(){
   const v = document.getElementById('adminPw').value;
-  if(v === ADMIN_PASSWORD){ loginAs('admin'); }
+  if(v === ADMIN_PASSWORD){ showNameEntry('admin'); }
   else{ document.getElementById('loginErr').style.display='block'; }
+}
+// Admin & RH mesti isi nama dahulu sebelum masuk app — nama ini yang akan
+// direkod pada setiap catatan (Iqra'/Wuduk/Taharah/Solat) yang mereka kemaskini.
+function showNameEntry(role){
+  pendingRole = role;
+  document.getElementById('roleChoice').style.display='none';
+  document.getElementById('pwBox').style.display='none';
+  document.getElementById('nameBox').style.display='block';
+  document.getElementById('nameErr').style.display='none';
+  const inp = document.getElementById('loginNama');
+  inp.value = currentUserName || '';
+  inp.focus();
+}
+function confirmNameEntry(){
+  const nama = document.getElementById('loginNama').value.trim();
+  if(!nama){ document.getElementById('nameErr').style.display='block'; return; }
+  currentUserName = nama;
+  try{ localStorage.setItem('kbm_userName', currentUserName); }catch(e){}
+  updateUserNameBadge();
+  const role = pendingRole;
+  pendingRole = null;
+  loginAs(role);
 }
 async function loginAs(role){
   currentRole = role;
@@ -849,6 +890,10 @@ async function loginAs(role){
   // Daftar Mualaf — admin sahaja yang boleh daftar mualaf baru
   document.getElementById('navPendaftaran').style.display = isAdmin ? 'flex' : 'none';
   document.getElementById('bnPendaftaran').style.display = isAdmin ? 'flex' : 'none';
+  // Kehadiran — Mualaf tidak perlu akses halaman ini langsung
+  const canSeeKehadiran = role!=='mualaf';
+  document.getElementById('navKehadiran').style.display = canSeeKehadiran ? 'flex' : 'none';
+  document.getElementById('bnKehadiran').style.display = canSeeKehadiran ? 'flex' : 'none';
   // Nama pengemaskini — hanya perlu untuk Admin & RH (yang boleh kemaskini rekod/catatan)
   const nameBtn = document.getElementById('userNameBtn');
   if(nameBtn) nameBtn.style.display = (role==='admin' || role==='rh') ? 'flex' : 'none';
@@ -874,6 +919,8 @@ let currentPage = 'dashboard';
 function goPage(p){
   // Halaman admin-sahaja: sekat RH/Mualaf walaupun cuba akses terus
   if((p==='pendaftaran' || p==='admin') && currentRole!=='admin'){ p='dashboard'; }
+  // Mualaf: hanya Dashboard, Rekod Mualaf & Bahan Pembelajaran
+  if(p==='kehadiran' && currentRole==='mualaf'){ p='dashboard'; }
   clearDirty(); // navigasi baru = tiada lagi perubahan belum simpan
   currentPage = p;
   document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
@@ -1182,8 +1229,7 @@ function muatTurunArkib(sesId){
 /* ================= BAHAN PEMBELAJARAN ================= */
 function renderSlaidPage(){
   const isAdmin = currentRole==='admin';
-  const canUpload = isAdmin || currentRole==='mualaf';
-  document.getElementById('slaidUploadCard').style.display = canUpload ? 'block' : 'none';
+  document.getElementById('slaidUploadCard').style.display = isAdmin ? 'block' : 'none';
   const list = DB.slides || [];
   document.getElementById('slaidList').innerHTML = list.length ? list.slice().reverse().map(sl=>{
     const isDrive = sl.url && /drive\.google\.com|docs\.google\.com/.test(sl.url);
@@ -1202,7 +1248,7 @@ function renderSlaidPage(){
   }).join('') : '<div class="empty-state"><div class="ic">📚</div>Tiada bahan pembelajaran dimuat naik lagi</div>';
 }
 async function tambahSlaid(){
-  if(currentRole!=='admin' && currentRole!=='mualaf') return;
+  if(currentRole!=='admin') return;
   clearDirty();
   const tajuk = document.getElementById('slTajuk').value.trim();
   const url = document.getElementById('slUrl').value.trim();
